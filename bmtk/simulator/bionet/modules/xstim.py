@@ -54,6 +54,14 @@ class XStimMod(SimulatorMod):
                 cell.set_ptr2e_extracellular()
 
         self._fih = sim.h.FInitializeHandler(0, set_pointers)
+        # Also set them now, for the cells that already have the extracellular mechanism:
+        # BioSimulator(start_from_state=True) uses continuerun(), which never calls finitialize, and NEURON 9+ has no
+        # PtrVector.ptr_update_callback(). On NEURON 9, a cell that gets the mechanism later (set_nrn_mechanisms=False)
+        # is set only by the handler, at finitialize.
+        for gid in self._local_gids:
+            cell = sim.net.get_cell_gid(gid)
+            if all(sec.has_membrane('extracellular') for sec in cell.hobj.all):
+                cell.set_ptr2e_extracellular()
         
 
     def step(self, sim, tstep):

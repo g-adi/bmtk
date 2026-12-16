@@ -391,7 +391,13 @@ class BioCell(Cell):
 
     def setup_xstim(self, set_nrn_mechanism=True):
         self.ptr2e_extracellular = h.PtrVector(self.morphology.nseg)
-        self.ptr2e_extracellular.ptr_update_callback(self.set_ptr2e_extracellular)
+        try:
+            self.ptr2e_extracellular.ptr_update_callback(self.set_ptr2e_extracellular)
+        except AttributeError:
+            # NEURON 9+ no longer provides PtrVector.ptr_update_callback() (see setup_ecp() above) and does not need
+            # it, because its PtrVector entries stay valid when NEURON reorders its storage. The modules that use these
+            # pointers (xstim, comsol) set them at every finitialize, and at initialize if the cell has the mechanism.
+            pass
 
         # Set the e_extracellular mechanism for all sections on this hoc object
         if set_nrn_mechanism:
