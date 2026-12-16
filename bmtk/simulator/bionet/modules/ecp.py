@@ -155,6 +155,9 @@ class EcpMod(SimulatorMod):
                 # for gid, cell in sim.net.cells.items():
                 cell.set_im_ptr()
         self._fih1 = sim.h.FInitializeHandler(0, set_pointers)
+        # Also set them now: BioSimulator(start_from_state=True) uses continuerun(), which never calls finitialize, and
+        # NEURON 9+ has no PtrVector.ptr_update_callback().
+        set_pointers()
 
     def _save_block(self, interval):
         """Add """

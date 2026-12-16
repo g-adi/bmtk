@@ -57,6 +57,7 @@ class ComsolMod(SimulatorMod):
         self._set_nrn_mechanisms = set_nrn_mechanisms
         self._cells = cells
         self._local_gids = []
+        self._fih = None
         
 
     def initialize(self, sim):
@@ -125,6 +126,21 @@ class ComsolMod(SimulatorMod):
                 r05 = cell.seg_coords.p05                       # Get position of middle of segment
                 for i in range(self._nb_files):                 # For every COMSOL file
                     self._L[i][gid] = self._Lip[i](r05.T)       # Retrieve potentials with interpolate
+
+        # Point the e_extracellular PtrVectors at the cells at every finitialize, as XStimMod does, and also now for the
+        # cells that already have the extracellular mechanism (BioSimulator(start_from_state=True) runs with
+        # continuerun(), which never calls finitialize). Before, this relied on PtrVector.ptr_update_callback() alone:
+        # NEURON 9+ does not have it, and on NEURON 8 it does not always run, so the COMSOL potentials could silently
+        # not reach the cells.
+        def set_pointers():
+            for gid in self._local_gids:
+                sim.net.get_cell_gid(gid).set_ptr2e_extracellular()
+
+        self._fih = sim.h.FInitializeHandler(0, set_pointers)
+        for gid in self._local_gids:
+            cell = sim.net.get_cell_gid(gid)
+            if all(sec.has_membrane('extracellular') for sec in cell.hobj.all):
+                cell.set_ptr2e_extracellular()
                     
     
     def step(self, sim, tstep):
