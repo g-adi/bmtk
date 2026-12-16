@@ -38,11 +38,24 @@ import h5py
 pc = h.ParallelContext()    # object to access MPI methods
 
 
+def _nrn_major_version():
+    try:
+        return int(h.nrnversion(0).split('.')[0])
+    except Exception:
+        return 0
+
+
 if not hasattr(h.PtrVector(1), 'ptr_update_callback'):
-    io.log_warning(
-        f'NEURON {h.nrnversion()} is missing "ptr_update_callback" that may sometimes effect ECP results.'
-        ' If not seeing sensible results or simulation returns a pointer error please try a different version of neuron (ex 8.2.4)'
-        )
+    # NEURON 9+ removed PtrVector.ptr_update_callback() and does not need it: its PtrVector entries are data handles,
+    # which stay valid when NEURON reorders or grows its storage, and BioNet's extracellular modules (xstim, comsol,
+    # ecp) set them themselves. cvode.cache_efficient() is deprecated there. Only warn on an older NEURON without the
+    # callback.
+    if _nrn_major_version() < 9:
+        io.log_warning(
+            f'NEURON {h.nrnversion()} is missing "ptr_update_callback" that may sometimes effect ECP results.'
+            ' If not seeing sensible results or simulation returns a pointer error please try a different version'
+            ' of neuron (ex 8.2.4)'
+            )
     cache_efficient = False
 else:
     cache_efficient = True

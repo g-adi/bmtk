@@ -34,6 +34,7 @@ RORB_SWC_PATH = os.path.join(MORPH_DIR, 'rorb_480169178_morphology.swc')
 has_ptr_update_callback = False
 
 if nrn_installed:
+    import neuron
     from neuron import h
     from bmtk.simulator.bionet import biosimulator
     from bmtk.simulator.bionet.biocell import BioCell
@@ -433,3 +434,7 @@ def test_start_from_state_cases_in_a_fresh_nrn8_process():
     if not all(reached):
         pytest.skip('NEURON did not accept cache_efficient, or did not switch it off again, in a fresh process: '
                     '{}'.format(reached))
+
+
+def test_nrn_major_version():
+    assert biosimulator._nrn_major_version() == int(neuron.__version__.split('.')[0])
